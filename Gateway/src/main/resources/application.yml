@@ -1,0 +1,69 @@
+spring:
+  application:
+    name: gateway
+  
+  # Configuration Spring Cloud Gateway
+  cloud:
+    # Configuration Consul pour la découverte de services
+    consul:
+      host: ${CONSUL_HOST:localhost}
+      port: ${CONSUL_PORT:8500}
+      discovery:
+        enabled: true
+        instance-id: ${spring.application.name}:${random.value}
+        service-name: ${spring.application.name}
+        prefer-ip-address: true
+        health-check-interval: 10s
+        health-check-critical-timeout: 30s
+        health-check-path: /actuator/health
+    
+    # Configuration des routes Gateway
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+      routes:
+        # Route vers le service Client
+        - id: service-client
+          uri: lb://service-client
+          predicates:
+            - Path=/api/clients/**
+          filters:
+            - StripPrefix=0
+        
+        # Route vers le service Voiture
+        - id: service-voiture
+          uri: lb://service-voiture
+          predicates:
+            - Path=/api/voitures/**
+          filters:
+            - StripPrefix=0
+
+# Configuration du serveur
+server:
+  port: ${SERVER_PORT:8888}
+
+# Configuration Actuator pour le monitoring
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,gateway
+  endpoint:
+    health:
+      show-details: always
+    gateway:
+      enabled: true
+  health:
+    consul:
+      enabled: true
+
+# Logging
+logging:
+  level:
+    com.radimyassine.gateway: DEBUG
+    org.springframework.cloud.gateway: INFO
+    org.springframework.cloud.consul: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
